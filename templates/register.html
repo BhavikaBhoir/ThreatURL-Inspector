@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Register — ThreatURL Inspector{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <i class="fas fa-shield-halved auth-logo-icon"></i>
+            <span class="auth-logo-name">THREATURL</span>
+            <span class="auth-logo-sub">INSPECTOR v1.0</span>
+        </div>
+
+        <div class="auth-title">Create Account</div>
+
+        <div class="auth-error" id="authError"></div>
+
+        <div class="form-group">
+            <label class="form-label">Username</label>
+            <input type="text" class="form-input" id="username" placeholder="Choose a username">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" class="form-input" id="email" placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-input" id="password" placeholder="Min 6 characters">
+        </div>
+        <button class="btn-auth" id="regBtn" onclick="doRegister()">
+            <i class="fas fa-user-plus"></i> Create Account
+        </button>
+
+        <div class="auth-switch">
+            Already have an account? <a href="/login">Login</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function doRegister() {
+    const username = document.getElementById('username').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const errEl = document.getElementById('authError');
+    errEl.classList.remove('show');
+
+    if (!username || !email || !password) {
+        errEl.textContent = 'Please fill in all fields.';
+        errEl.classList.add('show');
+        return;
+    }
+
+    const btn = document.getElementById('regBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
+
+    const resp = await fetch('/register', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({username, email, password})
+    });
+    const data = await resp.json();
+
+    if (data.success) {
+        window.location.href = '/dashboard';
+    } else {
+        errEl.textContent = data.message || 'Registration failed.';
+        errEl.classList.add('show');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
+    }
+}
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') doRegister();
+});
+</script>
+{% endblock %}

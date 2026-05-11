@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block title %}URL Scanner — ThreatURL Inspector{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">URL Scanner</div>
+        <div class="page-subtitle">// MULTI-LAYER THREAT ANALYSIS ENGINE</div>
+    </div>
+</div>
+
+<!-- Scan Input -->
+<div class="scan-box">
+    <div class="scan-label">Target URL</div>
+    <div class="url-input-wrapper">
+        <input type="url" class="url-input" id="urlInput"
+               placeholder="https://suspicious-site-example.com/login"
+               onkeydown="if(event.key==='Enter') scanURL()">
+        <button class="btn-scan" id="scanBtn" onclick="scanURL()">
+            <i class="fas fa-radar"></i> SCAN
+        </button>
+    </div>
+    <div class="vt-row">
+        <input type="password" class="vt-input" id="vtKey"
+               placeholder="VirusTotal API Key (optional — for 70+ engine scan)">
+        <span class="vt-badge"><i class="fas fa-key"></i> OPTIONAL</span>
+        <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);">
+            Get free key at virustotal.com
+        </span>
+    </div>
+</div>
+
+<!-- Loader -->
+<div class="loader-wrap" id="loader">
+    <div class="loader-ring"></div>
+    <div class="loader-text">ANALYZING TARGET...</div>
+    <div class="loader-steps">
+        <div class="step-item" id="step1"><div class="step-dot"></div>DNS Resolution Check</div>
+        <div class="step-item" id="step2"><div class="step-dot"></div>SSL Certificate Validation</div>
+        <div class="step-item" id="step3"><div class="step-dot"></div>WHOIS Domain Age Lookup</div>
+        <div class="step-item" id="step4"><div class="step-dot"></div>Phishing Pattern Analysis</div>
+        <div class="step-item" id="step5"><div class="step-dot"></div>HTTP Redirect Tracing</div>
+        <div class="step-item" id="step6"><div class="step-dot"></div>Risk Score Calculation</div>
+    </div>
+</div>
+
+<!-- Results -->
+<div class="result-panel" id="resultPanel">
+
+    <!-- Verdict Banner -->
+    <div class="verdict-banner" id="verdictBanner">
+        <div class="verdict-icon" id="verdictIcon"></div>
+        <div class="verdict-text">
+            <div class="verdict-label" id="verdictLabel"></div>
+            <div class="verdict-url" id="verdictUrl"></div>
+        </div>
+        <div class="risk-meter-wrap">
+            <div class="risk-score-num" id="riskNum">0</div>
+            <div class="risk-score-label">RISK SCORE</div>
+            <div class="risk-bar-wrap">
+                <div class="risk-bar-fill" id="riskBar" style="width:0%"></div>
+            </div>
+            <div style="font-family:var(--font-mono); font-size:9px; color:var(--text-muted); margin-top:2px;">out of 100</div>
+        </div>
+    </div>
+
+    <!-- Detail Grid -->
+    <div class="detail-grid" id="detailGrid"></div>
+
+    <!-- Signals -->
+    <div class="grid-2 mb-6">
+        <div class="card" id="flagsCard">
+            <div class="scan-label mb-4"><i class="fas fa-triangle-exclamation"></i> Threat Indicators</div>
+            <ul class="signal-list" id="flagsList"></ul>
+        </div>
+        <div class="card" id="positivesCard">
+            <div class="scan-label mb-4" style="color:var(--green);">
+                <i class="fas fa-shield-check"></i> Positive Signals
+            </div>
+            <ul class="signal-list" id="positivesList"></ul>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let scanStepTimer;
+
+function startStepAnimation() {
+    const steps = ['step1','step2','step3','step4','step5','step6'];
+    let i = 0;
+    // reset
+    steps.forEach(s => {
+        const el = document.getElementById(s);
+        el.className = 'step-item';
+    });
+    scanStepTimer = setInterval(() => {
+        if (i > 0) {
+            document.getElementById(steps[i-1]).className = 'step-item done';
+        }
+        if (i < steps.length) {
+            document.getElementById(steps[i]).className = 'step-item active';
+            i++;
+        } else {
+            clearInterval(scanStepTimer);
+        }
+    }, 800);
+}
+
+async function scanURL() {
+    const url = document.getElementById('urlInput').value.trim();
+    const vtKey = document.getElementById('vtKey').value.trim();
+
+    if (!url) {
+        showToast('Please enter a URL to scan', 'error');
+        return;
+    }
+
+    // UI state
+    document.getElementById('resultPanel').classList.remove('show');
+    document.getElementById('loader').classList.add('show');
+    document.getElementById('scanBtn').disabled = true;
+    document.getElementById('scanBtn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> SCANNING';
+
+    startStepAnimation();
+
+    try {
+        const resp = await fetch('/api/scan', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({url, vt_api_key: vtKey})
+        });
+        const data = await resp.json();
+
+        clearInterval(scanStepTimer);
+        // Mark all steps done
+        ['step1','step2','step3','step4','step5','step6'].forEach(s => {
+            document.getElementById(s).className = 'step-item done';
+        });
+
+        setTimeout(() => renderResult(data), 400);
+
+    } catch(e) {
+        showToast('Scan failed: ' + e.message, 'error');
+    } finally {
+        document.getElementById('loader').classList.remove('show');
+        document.getElementById('scanBtn').disabled = false;
+        document.getElementById('scanBtn').innerHTML = '<i class="fas fa-radar"></i> SCAN';
+    }
+}
+
+function renderResult(data) {
+    const panel = document.getElementById('resultPanel');
+    const verdict = data.verdict || 'Unknown';
+    const score = data.risk_score || 0;
+
+    // Verdict banner
+    const banner = document.getElementById('verdictBanner');
+    banner.className = 'verdict-banner ' + verdict.toLowerCase();
+
+    const icons = {Safe: 'fa-shield-check', Suspicious: 'fa-triangle-exclamation', Malicious: 'fa-skull-crossbones'};
+    document.getElementById('verdictIcon').innerHTML = `<i class="fas ${icons[verdict] || 'fa-question-circle'}"></i>`;
+    document.getElementById('verdictLabel').textContent = verdict.toUpperCase();
+    document.getElementById('verdictUrl').textContent = data.url;
+
+    // Risk score
+    document.getElementById('riskNum').textContent = score;
+    const bar = document.getElementById('riskBar');
+    const barColor = score >= 65 ? 'var(--red)' : score >= 35 ? 'var(--amber)' : 'var(--green)';
+    bar.style.background = barColor;
+    bar.style.boxShadow = `0 0 8px ${barColor}`;
+    setTimeout(() => { bar.style.width = score + '%'; }, 100);
+
+    // Detail cards
+    const checks = data.checks || {};
+    const ssl = checks.ssl || {};
+    const dns = checks.dns || {};
+    const whois = checks.whois || {};
+    const http = checks.http || {};
+    const vt = checks.virustotal;
+
+    let detailHTML = '';
+
+    // SSL card
+    detailHTML += `
+    <div class="detail-card">
+        <div class="detail-card-title"><i class="fas fa-lock"></i> SSL / TLS</div>
+        <div class="detail-row"><span class="dk">Status</span><span class="dv ${ssl.valid ? 'good' : 'bad'}">${ssl.valid ? '✓ Valid' : '✗ ' + (ssl.error || 'Invalid')}</span></div>
+        ${ssl.valid ? `
+        <div class="detail-row"><span class="dk">Issuer</span><span class="dv">${ssl.issuer || '—'}</span></div>
+        <div class="detail-row"><span class="dk">Expires</span><span class="dv ${ssl.days_remaining < 30 ? 'warn' : ''}">${ssl.expires || '—'}</span></div>
+        <div class="detail-row"><span class="dk">Days Left</span><span class="dv ${ssl.days_remaining < 30 ? 'warn' : 'good'}">${ssl.days_remaining ?? '—'}</span></div>
+        ` : ''}
+        <div class="detail-row"><span class="dk">Protocol</span><span class="dv ${data.scheme === 'https' ? 'good' : 'bad'}">${data.scheme?.toUpperCase() || '—'}</span></div>
+    </div>`;
+
+    // Domain card
+    detailHTML += `
+    <div class="detail-card">
+        <div class="detail-card-title"><i class="fas fa-globe"></i> Domain Info</div>
+        <div class="detail-row"><span class="dk">Base Domain</span><span class="dv">${data.base_domain || '—'}</span></div>
+        <div class="detail-row"><span class="dk">TLD</span><span class="dv">${data.tld || '—'}</span></div>
+        <div class="detail-row"><span class="dk">Subdomain</span><span class="dv">${data.subdomain || 'none'}</span></div>
+        <div class="detail-row"><span class="dk">DNS Resolves</span><span class="dv ${dns.resolves ? 'good' : 'bad'}">${dns.resolves ? '✓ Yes' : '✗ No'}</span></div>
+        <div class="detail-row"><span class="dk">MX Record</span><span class="dv">${dns.has_mx ? '✓ Yes' : 'No'}</span></div>
+    </div>`;
+
+    // WHOIS card
+    detailHTML += `
+    <div class="detail-card">
+        <div class="detail-card-title"><i class="fas fa-calendar"></i> WHOIS / Age</div>
+        <div class="detail-row"><span class="dk">Registered</span><span class="dv">${whois.creation_date || '—'}</span></div>
+        <div class="detail-row"><span class="dk">Domain Age</span><span class="dv ${whois.newly_registered ? 'bad' : 'good'}">${whois.age_days != null ? whois.age_days + ' days' : '—'}</span></div>
+        <div class="detail-row"><span class="dk">Newly Registered</span><span class="dv ${whois.newly_registered ? 'bad' : 'good'}">${whois.newly_registered ? '⚠ YES' : '✓ No'}</span></div>
+        <div class="detail-row"><span class="dk">Registrar</span><span class="dv">${whois.registrar ? whois.registrar.substring(0,25) : '—'}</span></div>
+    </div>`;
+
+    // HTTP card
+    detailHTML += `
+    <div class="detail-card">
+        <div class="detail-card-title"><i class="fas fa-network-wired"></i> HTTP Analysis</div>
+        <div class="detail-row"><span class="dk">Reachable</span><span class="dv ${http.reachable ? 'good' : 'bad'}">${http.reachable ? '✓ Yes' : '✗ No'}</span></div>
+        ${http.reachable ? `
+        <div class="detail-row"><span class="dk">Status Code</span><span class="dv">${http.status_code || '—'}</span></div>
+        <div class="detail-row"><span class="dk">Redirects</span><span class="dv ${http.redirect_count >= 3 ? 'warn' : ''}">${http.redirect_count || 0}</span></div>
+        <div class="detail-row"><span class="dk">Server</span><span class="dv">${(http.server || '—').substring(0,20)}</span></div>
+        ` : `<div class="detail-row"><span class="dk">Error</span><span class="dv bad">${http.error || '—'}</span></div>`}
+    </div>`;
+
+    // VirusTotal card
+    if (vt) {
+        const vtStatus = vt.error ? 'Error' : vt.malicious >= 1 ? 'Flagged' : 'Clean';
+        detailHTML += `
+        <div class="detail-card">
+            <div class="detail-card-title"><i class="fas fa-virus-slash"></i> VirusTotal</div>
+            ${vt.error ? `<div class="detail-row"><span class="dk">Error</span><span class="dv bad">${vt.error}</span></div>` : `
+            <div class="detail-row"><span class="dk">Malicious</span><span class="dv ${vt.malicious > 0 ? 'bad' : 'good'}">${vt.malicious} engines</span></div>
+            <div class="detail-row"><span class="dk">Suspicious</span><span class="dv ${vt.suspicious > 0 ? 'warn' : ''}">${vt.suspicious} engines</span></div>
+            <div class="detail-row"><span class="dk">Harmless</span><span class="dv good">${vt.harmless} engines</span></div>
+            <div class="detail-row"><span class="dk">Detection</span><span class="dv ${vt.malicious > 0 ? 'bad' : 'good'}">${vt.detection_ratio}</span></div>
+            `}
+        </div>`;
+    }
+
+    document.getElementById('detailGrid').innerHTML = detailHTML;
+
+    // Flags
+    const flagsList = document.getElementById('flagsList');
+    const flags = data.flags || [];
+    if (flags.length) {
+        flagsList.innerHTML = flags.map(f => `
+            <li class="signal-item flag">
+                <i class="fas fa-triangle-exclamation"></i>
+                <span>${f}</span>
+            </li>`).join('');
+    } else {
+        flagsList.innerHTML = `<li class="signal-item positive"><i class="fas fa-check"></i><span>No threat indicators detected</span></li>`;
+    }
+
+    // Positives
+    const positivesList = document.getElementById('positivesList');
+    const positives = data.positives || [];
+    if (positives.length) {
+        positivesList.innerHTML = positives.map(p => `
+            <li class="signal-item positive">
+                <i class="fas fa-check-circle"></i>
+                <span>${p}</span>
+            </li>`).join('');
+    } else {
+        positivesList.innerHTML = `<li class="signal-item flag"><i class="fas fa-minus-circle"></i><span>No positive signals found</span></li>`;
+    }
+
+    panel.classList.add('show');
+    panel.scrollIntoView({behavior: 'smooth', block: 'start'});
+    showToast(`Analysis complete — ${verdict}`, verdict === 'Safe' ? 'success' : 'error');
+}
+</script>
+{% endblock %}

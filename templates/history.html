@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Scan History — ThreatURL Inspector{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Scan History</div>
+        <div class="page-subtitle">// FULL ANALYSIS LOG</div>
+    </div>
+</div>
+
+<div class="card">
+    {% if scans %}
+    <div class="data-table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>URL</th>
+                    <th>Verdict</th>
+                    <th>Risk Score</th>
+                    <th>Date & Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scan in scans %}
+                <tr>
+                    <td class="mono" style="color:var(--text-muted)">{{ loop.index }}</td>
+                    <td class="url-cell" title="{{ scan.url }}">{{ scan.url }}</td>
+                    <td>
+                        <span class="badge badge-{{ scan.verdict.lower() }}">
+                            <i class="fas {% if scan.verdict == 'Safe' %}fa-shield-check{% elif scan.verdict == 'Suspicious' %}fa-triangle-exclamation{% else %}fa-skull-crossbones{% endif %}"></i>
+                            {{ scan.verdict }}
+                        </span>
+                    </td>
+                    <td>
+                        <span style="color: {% if scan.risk_score >= 65 %}var(--red){% elif scan.risk_score >= 35 %}var(--amber){% else %}var(--green){% endif %}; font-family: var(--font-mono); font-weight: 700;">
+                            {{ scan.risk_score }}/100
+                        </span>
+                    </td>
+                    <td style="color:var(--text-muted)">{{ scan.scanned_at.strftime('%d %b %Y, %H:%M:%S') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-database"></i>
+        <p>No scan history — start analyzing URLs</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

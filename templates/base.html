@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}ThreatURL Inspector{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    {% if session.get('user_id') %}
+    <!-- Sidebar Nav -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">
+                <i class="fas fa-shield-halved"></i>
+            </div>
+            <div class="logo-text">
+                <span class="logo-main">ThreatURL</span>
+                <span class="logo-sub">INSPECTOR</span>
+            </div>
+        </div>
+
+        <div class="sidebar-nav">
+            <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <i class="fas fa-gauge-high"></i>
+                <span>Dashboard</span>
+                <div class="nav-indicator"></div>
+            </a>
+            <a href="{{ url_for('scanner') }}" class="nav-item {% if request.endpoint == 'scanner' %}active{% endif %}">
+                <i class="fas fa-magnifying-glass-chart"></i>
+                <span>URL Scanner</span>
+                <div class="nav-indicator"></div>
+            </a>
+            <a href="{{ url_for('history') }}" class="nav-item {% if request.endpoint == 'history' %}active{% endif %}">
+                <i class="fas fa-clock-rotate-left"></i>
+                <span>Scan History</span>
+                <div class="nav-indicator"></div>
+            </a>
+            <a href="{{ url_for('about') }}" class="nav-item {% if request.endpoint == 'about' %}active{% endif %}">
+                <i class="fas fa-circle-info"></i>
+                <span>About</span>
+                <div class="nav-indicator"></div>
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-pill">
+                <div class="user-avatar">{{ session['username'][0].upper() }}</div>
+                <div class="user-info">
+                    <span class="user-name">{{ session['username'] }}</span>
+                    <span class="user-role">Analyst</span>
+                </div>
+                <a href="{{ url_for('logout') }}" class="logout-btn" title="Logout">
+                    <i class="fas fa-right-from-bracket"></i>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile header -->
+    <header class="mobile-header">
+        <button class="hamburger" id="hamburger"><i class="fas fa-bars"></i></button>
+        <span class="mobile-logo"><i class="fas fa-shield-halved"></i> ThreatURL</span>
+        <a href="{{ url_for('logout') }}"><i class="fas fa-right-from-bracket"></i></a>
+    </header>
+
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Main content -->
+    <main class="main-content">
+        <div class="scanline"></div>
+        {% block content %}{% endblock %}
+    </main>
+    {% else %}
+        {% block auth_content %}{% endblock %}
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

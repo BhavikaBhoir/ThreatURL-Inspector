@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}About — ThreatURL Inspector{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">About</div>
+        <div class="page-subtitle">// SYSTEM DOCUMENTATION</div>
+    </div>
+</div>
+
+<div class="grid-2 mb-6">
+    <div class="card">
+        <div class="scan-label mb-4"><i class="fas fa-shield-halved"></i> What is ThreatURL Inspector?</div>
+        <p style="color:var(--text-secondary); line-height:1.7; font-size:14px;">
+            ThreatURL Inspector is a multi-layer URL threat analysis platform built for cybersecurity analysts
+            and researchers. It combines heuristic detection, domain intelligence, SSL validation, and optional
+            VirusTotal integration to produce an accurate, weighted risk score for any URL.
+        </p>
+        <br>
+        <p style="color:var(--text-secondary); line-height:1.7; font-size:14px;">
+            Unlike single-check scanners, this tool runs 8+ parallel analysis vectors and weights them
+            intelligently — meaning safe domains like Google, GitHub, and Microsoft will not be falsely flagged,
+            while genuinely suspicious sites are accurately detected.
+        </p>
+    </div>
+
+    <div class="card">
+        <div class="scan-label mb-4"><i class="fas fa-code"></i> Tech Stack</div>
+        <div>
+            <span class="tech-tag"><i class="fab fa-python"></i> Python 3.x</span>
+            <span class="tech-tag"><i class="fas fa-flask"></i> Flask</span>
+            <span class="tech-tag"><i class="fas fa-database"></i> SQLite + SQLAlchemy</span>
+            <span class="tech-tag"><i class="fab fa-html5"></i> HTML5 / CSS3 / JS</span>
+            <span class="tech-tag"><i class="fas fa-shield-virus"></i> VirusTotal API</span>
+            <span class="tech-tag"><i class="fas fa-network-wired"></i> dnspython</span>
+            <span class="tech-tag"><i class="fas fa-globe"></i> python-whois</span>
+            <span class="tech-tag"><i class="fas fa-certificate"></i> SSL / TLS</span>
+            <span class="tech-tag"><i class="fas fa-link"></i> tldextract</span>
+            <span class="tech-tag"><i class="fas fa-check-circle"></i> validators</span>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-6">
+    <div class="scan-label mb-4"><i class="fas fa-microscope"></i> Analysis Vectors</div>
+    <div class="check-method">
+        <div class="check-method-title">🔐 SSL/TLS Certificate Analysis</div>
+        <div class="check-method-desc">Validates certificate authenticity, checks issuer, expiry, and day count remaining. Self-signed or expired certs raise the risk score significantly.</div>
+    </div>
+    <div class="check-method">
+        <div class="check-method-title">📅 WHOIS Domain Age</div>
+        <div class="check-method-desc">Newly registered domains (under 90 days) are a strong phishing signal. The engine queries WHOIS data and penalizes freshly created domains.</div>
+    </div>
+    <div class="check-method">
+        <div class="check-method-title">🌐 DNS Resolution</div>
+        <div class="check-method-desc">Checks A, MX, and NS records. An unresolvable domain or missing DNS infrastructure suggests a throwaway or malicious domain.</div>
+    </div>
+    <div class="check-method">
+        <div class="check-method-title">🎯 Phishing Keyword Detection</div>
+        <div class="check-method-desc">Scans URL path and parameters for 50+ phishing keywords: login, verify, suspend, billing, reward, etc. Multiple matches compound the score.</div>
+    </div>
+    <div class="check-method">
+        <div class="check-method-title">🏷️ Brand Impersonation Detection</div>
+        <div class="check-method-desc">Detects brand names (PayPal, Google, Apple, Netflix, etc.) appearing in the URL but not in the actual registered domain — a classic phishing technique.</div>
+    </div>
+    <div class="check-method">
+        <div class="check-method-title">🔀 HTTP Redirect Tracing</div>
+        <div class="check-method-desc">Follows the full redirect chain. Multiple redirects (3+) are a suspicious signal often used to hide the real destination of malicious links.</div>
+    </div>
+    <div class="check-method">
+        <div class="check-method-title">🧪 URL Structure Analysis</div>
+        <div class="check-method-desc">Detects IP-based URLs, excessive subdomains, URL shorteners, @ symbol tricks, heavy URL encoding, Unicode homograph attacks, and high hyphen counts.</div>
+    </div>
+    <div class="check-method">
+        <div class="check-method-title">🛡️ VirusTotal Integration</div>
+        <div class="check-method-desc">Optional. With a free API key, submits the URL to 70+ antivirus/threat engines and fetches detection ratios. Directly impacts the final verdict.</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="scan-label mb-4"><i class="fas fa-scale-balanced"></i> Scoring Logic</div>
+    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+        <div style="text-align:center; padding:20px; background:rgba(0,255,136,0.05); border:1px solid rgba(0,255,136,0.2); border-radius:8px;">
+            <div style="font-family:var(--font-display); font-size:24px; color:var(--green); font-weight:700;">0–34</div>
+            <div style="font-family:var(--font-mono); font-size:11px; letter-spacing:2px; color:var(--green); margin-top:4px;">SAFE</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:8px;">Low risk, no major flags</div>
+        </div>
+        <div style="text-align:center; padding:20px; background:rgba(255,170,0,0.05); border:1px solid rgba(255,170,0,0.2); border-radius:8px;">
+            <div style="font-family:var(--font-display); font-size:24px; color:var(--amber); font-weight:700;">35–64</div>
+            <div style="font-family:var(--font-mono); font-size:11px; letter-spacing:2px; color:var(--amber); margin-top:4px;">SUSPICIOUS</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:8px;">Caution advised, verify manually</div>
+        </div>
+        <div style="text-align:center; padding:20px; background:rgba(255,56,96,0.05); border:1px solid rgba(255,56,96,0.2); border-radius:8px;">
+            <div style="font-family:var(--font-display); font-size:24px; color:var(--red); font-weight:700;">65–100</div>
+            <div style="font-family:var(--font-mono); font-size:11px; letter-spacing:2px; color:var(--red); margin-top:4px;">MALICIOUS</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:8px;">High risk — do not visit</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

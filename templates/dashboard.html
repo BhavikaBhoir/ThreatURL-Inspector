@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ThreatURL Inspector{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-title">Mission Control</div>
+        <div class="page-subtitle">// THREAT INTELLIGENCE DASHBOARD</div>
+    </div>
+    <a href="{{ url_for('scanner') }}" class="btn-scan" style="text-decoration:none;">
+        <i class="fas fa-plus"></i> New Scan
+    </a>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+    <div class="stat-card total">
+        <div class="stat-icon"><i class="fas fa-crosshairs"></i></div>
+        <div class="stat-value">{{ total_scans }}</div>
+        <div class="stat-label">Total Scans</div>
+    </div>
+    <div class="stat-card safe">
+        <div class="stat-icon"><i class="fas fa-shield-check"></i></div>
+        <div class="stat-value">{{ safe }}</div>
+        <div class="stat-label">Safe URLs</div>
+    </div>
+    <div class="stat-card threats">
+        <div class="stat-icon"><i class="fas fa-skull-crossbones"></i></div>
+        <div class="stat-value">{{ threats }}</div>
+        <div class="stat-label">Threats Found</div>
+    </div>
+    <div class="stat-card score">
+        <div class="stat-icon"><i class="fas fa-percent"></i></div>
+        <div class="stat-value">{% if total_scans > 0 %}{{ ((threats / total_scans) * 100)|int }}%{% else %}—{% endif %}</div>
+        <div class="stat-label">Threat Rate</div>
+    </div>
+</div>
+
+<!-- Recent Scans -->
+<div class="card">
+    <div class="scan-label" style="margin-bottom: 20px;">
+        <i class="fas fa-clock-rotate-left"></i> Recent Activity
+    </div>
+
+    {% if recent_scans %}
+    <div class="data-table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>URL</th>
+                    <th>Verdict</th>
+                    <th>Risk Score</th>
+                    <th>Scanned</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scan in recent_scans %}
+                <tr>
+                    <td class="mono" style="color:var(--text-muted)">{{ loop.index }}</td>
+                    <td class="url-cell" title="{{ scan.url }}">{{ scan.url }}</td>
+                    <td>
+                        <span class="badge badge-{{ scan.verdict.lower() }}">
+                            <i class="fas {% if scan.verdict == 'Safe' %}fa-shield-check{% elif scan.verdict == 'Suspicious' %}fa-triangle-exclamation{% else %}fa-skull-crossbones{% endif %}"></i>
+                            {{ scan.verdict }}
+                        </span>
+                    </td>
+                    <td>
+                        <span style="color: {% if scan.risk_score >= 65 %}var(--red){% elif scan.risk_score >= 35 %}var(--amber){% else %}var(--green){% endif %}; font-family: var(--font-mono);">
+                            {{ scan.risk_score }}/100
+                        </span>
+                    </td>
+                    <td style="color:var(--text-muted)">{{ scan.scanned_at.strftime('%d %b, %H:%M') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-satellite-dish"></i>
+        <p>No scans yet — run your first URL analysis</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

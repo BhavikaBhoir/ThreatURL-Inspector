@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Login — ThreatURL Inspector{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <i class="fas fa-shield-halved auth-logo-icon"></i>
+            <span class="auth-logo-name">THREATURL</span>
+            <span class="auth-logo-sub">INSPECTOR v1.0</span>
+        </div>
+
+        <div class="auth-title">Analyst Login</div>
+
+        <div class="auth-error" id="authError"></div>
+
+        <div class="form-group">
+            <label class="form-label">Username</label>
+            <input type="text" class="form-input" id="username" placeholder="Enter username" autocomplete="username">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-input" id="password" placeholder="Enter password" autocomplete="current-password">
+        </div>
+        <button class="btn-auth" id="loginBtn" onclick="doLogin()">
+            <i class="fas fa-right-to-bracket"></i> Access System
+        </button>
+
+        <div class="auth-switch">
+            No account? <a href="/register">Register here</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function doLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const errEl = document.getElementById('authError');
+    errEl.classList.remove('show');
+
+    if (!username || !password) {
+        errEl.textContent = 'Please fill in all fields.';
+        errEl.classList.add('show');
+        return;
+    }
+
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
+
+    const resp = await fetch('/login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({username, password})
+    });
+    const data = await resp.json();
+
+    if (data.success) {
+        window.location.href = '/dashboard';
+    } else {
+        errEl.textContent = data.message || 'Login failed.';
+        errEl.classList.add('show');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-right-to-bracket"></i> Access System';
+    }
+}
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') doLogin();
+});
+</script>
+{% endblock %}
