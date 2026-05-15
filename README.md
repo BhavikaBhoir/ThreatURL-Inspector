@@ -114,12 +114,6 @@ The risk score (0–100) is calculated using weighted signals:
 
 ---
 
-## 📸 Screenshots
-
-> Dashboard, Scanner, and History views with dark cybersecurity theme
-
----
-
 ## 📜 License
 
 MIT License — free to use, modify, and distribute.
